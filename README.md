@@ -6,29 +6,52 @@ It lists the open pull requests of your GitHub repositories, runs a Claude Code 
 
 ## What you need
 
-On a Mac: **Docker Desktop**, running, plus a **GitHub** account and a **Claude** plan. `./start.sh` installs the rest when you say yes.
+On a Mac: **Docker** (any client: OrbStack, Docker Desktop, Colima…), running; neither `start.sh` nor the tray starts it for you, plus a **GitHub** account and a **Claude** plan. `./start.sh` installs the rest when you say yes.
 
 On Linux: Docker with Compose v2, plus `gh` and `claude` installed by hand (see [Linux](#linux)).
 
 ## Install
 
 ```bash
-git clone https://github.com/davidrlarochelle/pr-review-desk.git
+git clone git@github.com:Villeco-inc/pr-review-desk.git     # or https://github.com/Villeco-inc/pr-review-desk.git
 cd pr-review-desk
 ./start.sh
 ```
 
-The first run walks you through everything, and stops with the exact command to run if you answer no:
+The first run walks you through everything as a list of steps. Before anything that installs software or opens your browser, it explains what it is for and where things are kept, then asks `[O/n]` (Enter means yes). If you answer no, it stops with the exact command to run:
 
 1. Checks that Docker is installed and running, and that the app's port (37703 unless `HOST_PORT` says otherwise) is free. Restarting this same install is fine: its own container may hold the port.
 2. Installs the GitHub CLI (`gh`) if it is missing: with Homebrew when you have it, otherwise the official release from GitHub, checked against its checksum and put in `~/.local/bin`.
 3. Logs you in to GitHub (`gh auth login`, in your browser) if you are not logged in yet.
-4. Installs Claude Code (`claude`) with its official installer if it is missing, runs `claude setup-token` and asks you to paste the token. It is saved in `.env`, and nothing else is written there.
-5. Builds and starts the app, and prints its address: **http://localhost:37703**.
+4. Creates the Claude token: installs Claude Code (`claude`) with its official installer if it is missing, runs `claude setup-token` and asks you to paste the token. It is saved in `.env`, and nothing else is written there.
+5. Builds and starts the app on one progress line, and prints its address: **http://localhost:37703**. The build output goes to `.desk/start.log`; if the build fails, the end of that log is shown.
+6. On a Mac, once the app is up, offers the menu-bar app (the tray) once. Answer `n` and it is not offered again (remembered in `.desk/tray-declined`); `./start.sh --tray` installs it later. After compiling it, it asks whether to launch it at login, and says once it is running. If the Xcode Command Line Tools are missing, it offers to install them; if they are too old for Swift 6, it says how to update them and skips the tray for this run.
+
+Later runs fit on a few lines and only ask about what is missing. Colours and the progress animation only show in a terminal; set `NO_COLOR=1` for plain text.
+
+If Docker is stopped, `./start.sh` asks you to start Docker and checks again when you press Enter.
 
 On the first visit, the app asks which repositories to follow, among every repository your GitHub account can see. Change them later from **Repositories** in the left rail, or `⌘K` → *Pick repositories*.
 
-The GitHub token is read from `gh` at every start and handed to the container. It is never written to a file. To use another account gh is logged in to: `./start.sh --user <login>`.
+The GitHub token is read from `gh` at every start and handed to the container. It is never written to a file. To use another account gh is logged in to: `./start.sh --user <login>`. The login (never the token) is remembered in `.desk/gh-user`. `./start.sh --no-prompt` never asks anything: it fails with one `✗` line instead.
+
+### Menu-bar app (macOS)
+
+The tray is a small Swift app built on your machine by `tray/install.sh <clone> [--login | --no-login]` into `~/Applications/PR Review Desk.app`. Install or reinstall it with `./start.sh --tray`, only from the main clone, on `main`; it asks before taking over a tray attached to another clone, and a no is remembered (in `.desk/tray-reattach-declined`) until `./start.sh --tray`. `./start.sh` rebuilds it by itself when `tray/` changed.
+
+From its menu you see the state of the Desk, start, restart, stop or open it, read the logs, and update. **Mettre à jour et redémarrer** appears when a newer version is on `origin/main`, and only if the clone is the main clone, on `main`, clean, and can fast-forward. **Reconstruire** rebuilds the image when the code is newer than the running one. When it detects a dev server, it shows it and never drives it. **Lancer au démarrage du Mac** adds or removes the LaunchAgent `com.villeco.pr-review-desk.tray` (effective at your next login); the first install writes it only if you said yes to launching at login. Its settings live in `~/Library/Application Support/PR Review Desk/config.json`.
+
+It can also start a review from a link: copy a GitHub PR link, then open the menu. It offers **Lancer la review de …**, **Suivre … et lancer la review** (repository not followed yet), **Ouvrir la review en cours de …**, **Ouvrir la review de …** (already reviewed at the PR's current commit) or **Relancer la review de …** (commits pushed since the last review). The review runs with Sonnet, Standard effort. The tray never clears the clipboard.
+
+To uninstall the tray, quit it from its menu, then:
+
+```bash
+launchctl bootout gui/$(id -u)/com.villeco.pr-review-desk.tray
+rm -f ~/Library/LaunchAgents/com.villeco.pr-review-desk.tray.plist
+rm -rf ~/Applications/"PR Review Desk.app" ~/Library/Application\ Support/"PR Review Desk"
+```
+
+`launchctl bootout` says the service is not found when launch at login was off: that is fine. To keep `./start.sh` from offering it again, run `mkdir -p .desk && touch .desk/tray-declined` in the clone.
 
 ### Linux
 
@@ -112,6 +135,8 @@ To start from scratch: `docker compose down`, delete `data/`, start again.
 
 ## Updating
 
+From the tray menu: **Mettre à jour et redémarrer**. Or by hand:
+
 ```bash
 git pull
 ./start.sh
@@ -131,12 +156,16 @@ Nothing to migrate by hand: the database schema is completed at startup.
 | Symptom | Cause and fix |
 | --- | --- |
 | `docker compose up` stops with `CLAUDE_CODE_OAUTH_TOKEN is not set in .env` | Start with `./start.sh`: it asks for the token |
-| `./start.sh` stops | It prints why and the command to run. Fix that, then run `./start.sh` again |
+| `./start.sh` stops | It prints why and the command to run. Fix that, then run `./start.sh` again. A failed build shows the end of `.desk/start.log`, which holds the whole build output |
 | PR list says *GitHub is not authenticated* | The token is missing or expired. Run `./start.sh` again: it reads a fresh token from `gh`, and logs you in if needed |
 | The PR list is missing a repository | Add it from **Repositories** in the left rail |
 | A review fails right away | Open its **Session**: the stderr panel shows the Claude error. Usually `CLAUDE_CODE_OAUTH_TOKEN` is missing or expired: delete its line in `.env`, then run `./start.sh` |
 | Local branches list is empty | `SCAN_DIR` and `LOCAL_REPOS` are empty, or its paths are wrong relative to `REPOS_ROOT` |
 | A local review finds nothing | The branch has no commits beyond its base. Commit the work first (see [Reviewing local branches](#reviewing-local-branches)) |
+| Tray says *Vérification des mises à jour impossible* | The clone could not reach `origin` (network, or `gh`/git access). The cause is shown under the line; the check runs again later |
+| Tray says *Mise à jour bloquée* | The clone is not clean, not on `main`, not the main clone, or `main` has diverged from `origin`. Never commit on `main` in this clone: move your work to a branch or a worktree (`git switch -c my-branch`, or `git stash`), then `git switch main`. If `main` has diverged, put it back on `origin/main` once your work is saved elsewhere (`git reset --hard origin/main` on `main`). Then open the menu again |
+| The tray does not compile | `tray/install.sh` ends with one line. Usually the Xcode Command Line Tools are missing (`xcode-select --install`) or too old for Swift 6 (update them in System Settings > Software Update). The tray that was running stays |
+| Tray says *Clone introuvable* | The clone it was installed from was moved or deleted. Run `./start.sh --tray` from the clone of the Desk |
 | `./start.sh` says the port is already in use | Another app holds it, often a second install of pr-review-desk. Add the `HOST_PORT=…` it suggests to `.env`, then run `./start.sh` again |
 
 Logs: `docker compose logs -f app`.
@@ -148,10 +177,15 @@ Needs Node 22.22.3 or later, plus `gh` and `claude` installed on your machine, s
 ```bash
 npm install
 npm run dev             # server on :3100, client on http://localhost:5173
-npm test
+npm test                # server and client
+swift test --package-path tray   # the menu-bar app
 ```
 
-In dev mode the server calls your own `gh` and `claude`, so their logins are used; it reads `.env` (if any) for the optional settings and uses your checkouts in place, from `REPOS_ROOT`. It uses the same `./data` folder as the container, so stop one before starting the other.
+In dev mode the server calls your own `gh` and `claude`, so their logins are used; it reads `.env` (if any) for the optional settings and uses your checkouts in place, from `REPOS_ROOT`. It keeps its data in `./data-dev` (`DATA_DIR`), not `./data`, so the Desk in Docker and `npm run dev` can run together.
+
+Dev mode shows an orange **MODE DEV** banner and `[DEV]` in the tab title. `GET /api/health` answers `{mode, version, branch, port}`; the tray uses it to tell the Desk from a dev server.
+
+For the tray, three hooks help tests and debugging: `DESK_TRAY_CONFIG` (another config file), `DESK_TRAY_DUMP=1` (prints the menu to stdout at each rebuild) and `DESK_TRAY_CLIPBOARD_EACH_POLL=1` (reads the clipboard at every poll).
 
 ### End-to-end tests
 
