@@ -52,7 +52,7 @@ A small icon next to the clock that starts the Desk with your Mac, shows whether
 
 **The menu**
 
-- **State**: `Desk en marche :37703` (or `arrêté`, `Docker n'est pas démarré`, `Clone introuvable : …`), and the running version, with `à jour` when it matches `origin/main`.
+- **State**: `Desk en marche :37703` and the running version, with `à jour` when it matches `origin/main`; or `Desk arrêté` with **Démarrer**; or `Docker n'est pas démarré` with **Vérifier si Docker est démarré**; or `Le Desk n'a pas démarré` with its cause underneath (for example `Clone introuvable : …`) and **Ouvrir un Terminal sur ./start.sh**.
 - **Progress**: while an action runs, a line under the title names it and its step, for example `Mise à jour en cours…` with `construction de l'image ███░░░░░░░ 3/8 · 37 %`. The other actions are greyed until it ends.
 - **Actions**: *Ouvrir le Desk* (`⌘O`), *Démarrer*, *Redémarrer*, *Arrêter*. A Desk you stopped stays stopped; one that falls by itself is restarted.
 - **Updates**: checked at launch, every 30 minutes and when the Mac wakes. **Mettre à jour et redémarrer** appears when a newer version is on `origin/main`, and only if the clone is the main clone, on `main`, clean, and can fast-forward; *Voir les changements…* opens the comparison on GitHub. **Reconstruire** rebuilds the image when the code is newer than the running one (after a `git pull` by hand). When `tray/` changed, the tray rebuilds and relaunches itself too.
@@ -184,7 +184,7 @@ Nothing to migrate by hand: the database schema is completed at startup.
 | Local branches list is empty | `SCAN_DIR` and `LOCAL_REPOS` are empty, or its paths are wrong relative to `REPOS_ROOT` |
 | A local review finds nothing | The branch has no commits beyond its base. Commit the work first (see [Reviewing local branches](#reviewing-local-branches)) |
 | Tray says *Vérification des mises à jour impossible* | The clone could not reach `origin` (network, or `gh`/git access). The cause is shown under the line; the check runs again later |
-| Tray says *Mise à jour bloquée* | The clone is not clean, not on `main`, not the main clone, or `main` has diverged from `origin`. Never commit on `main` in this clone: move your work to a branch or a worktree (`git switch -c my-branch`, or `git stash`), then `git switch main`. If `main` has diverged, put it back on `origin/main` once your work is saved elsewhere (`git reset --hard origin/main` on `main`). Then open the menu again |
+| Tray says *Mise à jour bloquée* | The clone is not clean, not on `main`, not the main clone, or `main` has diverged from `origin`. Never commit on `main` in this clone: commit your work on a branch (`git switch -c my-branch && git add -A && git commit`) or set it aside with `git stash -u` (`-u` keeps new files too), then `git switch main`. If `main` has diverged, put it back on `origin/main` once your work is saved elsewhere (`git reset --hard origin/main` on `main`). Then open the menu again |
 | The tray does not compile | `tray/install.sh` ends with one line. Usually the Xcode Command Line Tools are missing (`xcode-select --install`) or too old for Swift 6 (update them in System Settings > Software Update). The tray that was running stays |
 | Tray says *Clone introuvable* | The clone it was installed from was moved or deleted. Run `./start.sh --tray` from the clone of the Desk |
 | `./start.sh` says the port is already in use | Another app holds it, often a second install of pr-review-desk. Add the `HOST_PORT=…` it suggests to `.env`, then run `./start.sh` again |
