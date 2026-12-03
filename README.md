@@ -37,11 +37,32 @@ The GitHub token is read from `gh` at every start and handed to the container. I
 
 ### Menu-bar app (macOS)
 
-The tray is a small Swift app built on your machine by `tray/install.sh <clone> [--login | --no-login]` into `~/Applications/PR Review Desk.app`. Install or reinstall it with `./start.sh --tray`, only from the main clone, on `main`; it asks before taking over a tray attached to another clone, and a no is remembered (in `.desk/tray-reattach-declined`) until `./start.sh --tray`. `./start.sh` rebuilds it by itself when `tray/` changed.
+<img src="docs/images/tray-menu.png" alt="Menu du tray : Desk en marche :37703, Version 4e86981 · à jour, Ouvrir le Desk, Redémarrer, Arrêter, mode dev arrêté, Voir les journaux…, Lancer au démarrage du Mac, Quitter" width="330">
 
-From its menu you see the state of the Desk, start, restart, stop or open it, read the logs, and update. **Mettre à jour et redémarrer** appears when a newer version is on `origin/main`, and only if the clone is the main clone, on `main`, clean, and can fast-forward. **Reconstruire** rebuilds the image when the code is newer than the running one. When it detects a dev server, it shows it and never drives it. **Lancer au démarrage du Mac** adds or removes the LaunchAgent `com.villeco.pr-review-desk.tray` (effective at your next login); the first install writes it only if you said yes to launching at login. Its settings live in `~/Library/Application Support/PR Review Desk/config.json`.
+A small icon next to the clock that starts the Desk with your Mac, shows whether it runs, opens it, updates it, and starts a review from a copied PR link. `./start.sh` offers it once on a Mac; `./start.sh --tray` installs or reinstalls it.
 
-It can also start a review from a link: copy a GitHub PR link, then open the menu. It offers **Lancer la review de …**, **Suivre … et lancer la review** (repository not followed yet), **Ouvrir la review en cours de …**, **Ouvrir la review de …** (already reviewed at the PR's current commit) or **Relancer la review de …** (commits pushed since the last review). The review runs with Sonnet, Standard effort. The tray never clears the clipboard.
+**The icon**
+
+| Icon | Means |
+|------|-------|
+| Plain | The Desk runs. |
+| Dimmed, with a small refresh badge | An action is running (start, restart, update, rebuild, stop). |
+| Blue dot | A newer version is on `origin/main`. |
+| Red | The Desk is stopped, Docker is not running, or something failed: open the menu. |
+
+**The menu**
+
+- **State**: `Desk en marche :37703` (or `arrêté`, `Docker n'est pas démarré`, `Clone introuvable : …`), and the running version, with `à jour` when it matches `origin/main`.
+- **Progress**: while an action runs, a line under the title names it and its step, for example `Mise à jour en cours…` with `construction de l'image ███░░░░░░░ 3/8 · 37 %`. The other actions are greyed until it ends.
+- **Actions**: *Ouvrir le Desk* (`⌘O`), *Démarrer*, *Redémarrer*, *Arrêter*. A Desk you stopped stays stopped; one that falls by itself is restarted.
+- **Updates**: checked at launch, every 30 minutes and when the Mac wakes. **Mettre à jour et redémarrer** appears when a newer version is on `origin/main`, and only if the clone is the main clone, on `main`, clean, and can fast-forward; *Voir les changements…* opens the comparison on GitHub. **Reconstruire** rebuilds the image when the code is newer than the running one (after a `git pull` by hand). When `tray/` changed, the tray rebuilds and relaunches itself too.
+- **Mode dev**: shows a running `npm run dev` and opens it; the tray never drives it.
+- **Voir les journaux…** opens Terminal on `docker compose logs -f app`.
+- **Lancer au démarrage du Mac** adds or removes the LaunchAgent `com.villeco.pr-review-desk.tray` (effective at your next login); the first install writes it only if you said yes to launching at login.
+
+**Review from a copied link**: copy a GitHub PR link, then open the menu. A section shows the PR's title and offers **Lancer la review de …**, **Suivre … et lancer la review** (repository not followed yet), **Ouvrir la review en cours de …**, **Ouvrir la review de …** (already reviewed at the PR's current commit) or **Relancer la review de …** (commits pushed since the last review). The review runs with Sonnet, Standard effort. The tray never clears the clipboard.
+
+**How it is installed**: the tray is a Swift app built on your machine by `tray/install.sh <clone> [--login | --no-login]` into `~/Applications/PR Review Desk.app`. Install it only from the main clone, on `main`; it asks before taking over a tray attached to another clone, and a no is remembered (in `.desk/tray-reattach-declined`) until `./start.sh --tray`. `./start.sh` rebuilds it by itself when `tray/` changed. Its settings live in `~/Library/Application Support/PR Review Desk/config.json`.
 
 To uninstall the tray, quit it from its menu, then:
 
